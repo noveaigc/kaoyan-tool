@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#6c5ce7">
+<meta name="description" content="考研加油站 - 学习管理工具，助你高效备考">
+<title>考研加油站</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- 顶栏 -->
+  <header id="topbar">
+    <div class="topbar-left">
+      <h1 id="page-title">📚 考研加油站</h1>
+    </div>
+    <div class="topbar-right">
+      <span class="exam-badge" id="examBadge"></span>
+    </div>
+  </header>
+
+  <!-- 页面容器 -->
+  <main id="pages">
+
+    <!-- Page: 任务看板 -->
+    <section class="page active" id="page-tasks">
+      <div class="page-scroll">
+        <div class="section-header">
+          <h2>学习任务</h2>
+          <div class="header-actions">
+            <button class="btn btn-sm btn-primary" onclick="openAddTask()">+ 新建</button>
+            <button class="btn btn-sm btn-ghost" onclick="openImportModal()">导入</button>
+          </div>
+        </div>
+        <div class="task-filters">
+          <button class="chip active" data-filter="all" onclick="filterTasks('all')">全部</button>
+          <button class="chip" data-filter="today" onclick="filterTasks('today')">今日</button>
+          <button class="chip" data-filter="pending" onclick="filterTasks('pending')">待完成</button>
+          <button class="chip" data-filter="done" onclick="filterTasks('done')">已完成</button>
+        </div>
+        <!-- 科目筛选 -->
+        <div class="subject-tabs">
+          <button class="subject-tab active" data-subject="all" onclick="filterSubject('all')">全部</button>
+          <button class="subject-tab" data-subject="politics" onclick="filterSubject('politics')"><span class="sdot" style="background:#e74c3c"></span>政治</button>
+          <button class="subject-tab" data-subject="english" onclick="filterSubject('english')"><span class="sdot" style="background:#3498db"></span>英语</button>
+          <button class="subject-tab" data-subject="math" onclick="filterSubject('math')"><span class="sdot" style="background:#2ecc71"></span>数学</button>
+          <button class="subject-tab" data-subject="major" onclick="filterSubject('major')"><span class="sdot" style="background:#f39c12"></span>专业课</button>
+        </div>
+        <div class="task-list-mobile" id="taskListMobile"></div>
+        <div class="empty-state" id="taskEmpty" style="display:none">
+          <div class="empty-icon">📝</div>
+          <p>暂无任务，点击"+ 新建"开始规划吧</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page: 专注计时 -->
+    <section class="page" id="page-timer">
+      <div class="page-scroll">
+        <div class="timer-mode-switch">
+          <button class="chip active" id="modePomodoro" onclick="setTimerMode('pomodoro')">🍅 番茄钟</button>
+          <button class="chip" id="modeStopwatch" onclick="setTimerMode('stopwatch')">⏱️ 正计时</button>
+        </div>
+        <div class="timer-subject-bar">
+          <button class="subj-pill active" data-subj="politics" onclick="pickTimerSubject('politics')">🔴 政治</button>
+          <button class="subj-pill" data-subj="english" onclick="pickTimerSubject('english')">🔵 英语</button>
+          <button class="subj-pill" data-subj="math" onclick="pickTimerSubject('math')">🟢 数学</button>
+          <button class="subj-pill" data-subj="major" onclick="pickTimerSubject('major')">🟡 专业课</button>
+        </div>
+        <div class="timer-circle" id="timerCircle">
+          <svg viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="90" class="timer-bg"/>
+            <circle cx="100" cy="100" r="90" class="timer-progress" id="timerProgress"/>
+          </svg>
+          <div class="timer-display" id="timerDisplay">25:00</div>
+          <div class="timer-label" id="timerLabel">专注时间</div>
+        </div>
+        <div class="timer-controls">
+          <button class="timer-btn secondary" id="btnReset" onclick="resetTimer()">↻</button>
+          <button class="timer-btn primary big" id="btnStart" onclick="startTimer()">▶</button>
+          <button class="timer-btn primary big" id="btnPause" onclick="pauseTimer()" style="display:none">⏸</button>
+          <button class="timer-btn secondary" id="btnStop" onclick="stopStopwatch()">⏹</button>
+        </div>
+        <div class="today-summary-bar">
+          <div class="ts-item"><span class="ts-val" id="todayTotal">0h 0m</span><span class="ts-label">今日学习</span></div>
+          <div class="ts-divider"></div>
+          <div class="ts-item"><span class="ts-val" id="todayPomodoros">0</span><span class="ts-label">番茄数</span></div>
+        </div>
+        <div class="pomodoro-settings-toggle" onclick="togglePomodoroSettings()">⚙️ 番茄钟设置</div>
+        <div class="pomodoro-settings collapsed" id="pomodoroSettings">
+          <div class="setting-row"><label>专注</label><input type="number" id="focusDuration" value="25" min="1" max="120"><span>分钟</span></div>
+          <div class="setting-row"><label>短休息</label><input type="number" id="shortBreak" value="5" min="1" max="30"><span>分钟</span></div>
+          <div class="setting-row"><label>长休息</label><input type="number" id="longBreak" value="15" min="1" max="60"><span>分钟</span></div>
+          <div class="setting-row"><label>间隔</label><input type="number" id="longBreakInterval" value="4" min="2" max="10"><span>轮</span></div>
+        </div>
+        <div class="today-sessions-section">
+          <h3>今日记录</h3>
+          <div id="todaySessions"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page: 数据看板 -->
+    <section class="page" id="page-dashboard">
+      <div class="page-scroll">
+        <div class="dash-summary">
+          <div class="dash-stat"><div class="dash-stat-val" id="dashStreak">0</div><div class="dash-stat-label">🔥 连续打卡</div></div>
+          <div class="dash-stat"><div class="dash-stat-val" id="dashTotalH">0h</div><div class="dash-stat-label">📖 累计学习</div></div>
+          <div class="dash-stat"><div class="dash-stat-val" id="dashTaskDone">0</div><div class="dash-stat-label">✅ 完成任务</div></div>
+        </div>
+        <div class="card"><h3>📅 本周学习时长</h3><canvas id="weeklyChart"></canvas></div>
+        <div class="card"><h3>📐 科目分布</h3><canvas id="subjectPieChart"></canvas></div>
+        <div class="card"><h3>🎯 任务完成率</h3><canvas id="taskCompletionChart"></canvas></div>
+        <div class="card"><h3>📈 近30天趋势</h3><canvas id="trendChart"></canvas></div>
+        <div class="card">
+          <h3>🗓️ 打卡日历</h3>
+          <div class="streak-calendar" id="streakCalendar"></div>
+        </div>
+        <div class="card">
+          <h3>🏆 学习成就</h3>
+          <div class="achievements" id="achievements"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page: 提醒 -->
+    <section class="page" id="page-reminders">
+      <div class="page-scroll">
+        <div class="section-header">
+          <h2>提醒通知</h2>
+          <button class="btn btn-sm btn-primary" onclick="openAddReminder()">+ 新建</button>
+        </div>
+        <div class="reminder-list" id="reminderList"></div>
+        <div class="preset-section">
+          <h3>快捷预设</h3>
+          <div class="preset-list">
+            <button class="preset-btn" onclick="addPresetReminder('daily-checkin')">☀️ 每日打卡</button>
+            <button class="preset-btn" onclick="addPresetReminder('daily-review')">🌙 每日复盘</button>
+            <button class="preset-btn" onclick="addPresetReminder('weekly-test')">📝 每周模考</button>
+            <button class="preset-btn" onclick="addPresetReminder('exam-countdown')">🎯 考试倒计时</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page: 更多(同步+日志) -->
+    <section class="page" id="page-more">
+      <div class="page-scroll">
+        <h2 style="margin-bottom:16px">更多功能</h2>
+
+        <div class="card">
+          <h3>☁️ 数据同步与备份</h3>
+          <p class="card-desc">数据存储于浏览器本地，建议定期备份</p>
+          <div class="sync-btns">
+            <button class="btn btn-primary" onclick="exportAllData()">📥 导出数据</button>
+            <button class="btn btn-ghost" onclick="importAllData()">📤 导入数据</button>
+            <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="handleImportFile(event)">
+          </div>
+          <div class="sync-btns" style="margin-top:10px">
+            <button class="btn btn-ghost" onclick="copyDataToClipboard()">📋 复制到剪贴板</button>
+            <button class="btn btn-ghost" onclick="pasteDataFromClipboard()">📋 从剪贴板导入</button>
+          </div>
+          <details class="webdav-details">
+            <summary>🔗 WebDAV 同步（高级）</summary>
+            <div class="webdav-form">
+              <input type="url" placeholder="WebDAV 地址" id="webdavUrl">
+              <input type="text" placeholder="用户名" id="webdavUser">
+              <input type="password" placeholder="密码" id="webdavPass">
+              <button class="btn btn-sm btn-primary" onclick="testWebDAV()">测试连接</button>
+            </div>
+            <p class="tip">💡 推荐<a href="https://www.jianguoyun.com" target="_blank">坚果云</a>，免费支持 WebDAV</p>
+          </details>
+        </div>
+
+        <div class="card">
+          <h3>📝 学习日志</h3>
+          <p class="card-desc">自动记录每日学习数据，支持导出</p>
+          <button class="btn btn-ghost" onclick="exportLogs()" style="margin-bottom:12px">📤 导出日志</button>
+          <div id="logList"></div>
+        </div>
+
+        <div class="card">
+          <h3>⚙️ 设置</h3>
+          <div class="setting-row"><label>考试日期</label><input type="date" id="examDateInput" onchange="updateExamDate()"></div>
+        </div>
+
+        <div class="card" style="text-align:center;color:var(--text-secondary)">
+          <p>考研加油站 v2.0</p>
+          <p style="font-size:12px;margin-top:4px">数据仅存储在您的浏览器中，请定期备份</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部 Tab 导航 -->
+  <nav id="bottomNav">
+    <button class="nav-tab active" data-page="tasks" onclick="switchPage('tasks')">
+      <span class="nav-tab-icon">📋</span><span class="nav-tab-label">任务</span>
+    </button>
+    <button class="nav-tab" data-page="timer" onclick="switchPage('timer')">
+      <span class="nav-tab-icon">⏱️</span><span class="nav-tab-label">专注</span>
+    </button>
+    <button class="nav-tab" data-page="dashboard" onclick="switchPage('dashboard')">
+      <span class="nav-tab-icon">📊</span><span class="nav-tab-label">数据</span>
+    </button>
+    <button class="nav-tab" data-page="reminders" onclick="switchPage('reminders')">
+      <span class="nav-tab-icon">🔔</span><span class="nav-tab-label">提醒</span>
+    </button>
+    <button class="nav-tab" data-page="more" onclick="switchPage('more')">
+      <span class="nav-tab-icon">⚙️</span><span class="nav-tab-label">更多</span>
+    </button>
+  </nav>
+</div>
+
+<!-- 模态框: 新建/编辑任务 -->
+<div class="modal-overlay" id="taskModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="taskModalTitle">新建任务</h3>
+      <button class="modal-close" onclick="closeModal('taskModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>任务名称</label><input type="text" id="taskName" placeholder="例：刷完1000题第三章"></div>
+      <div class="form-group"><label>科目</label>
+        <select id="taskSubject"><option value="politics">政治</option><option value="english">英语</option><option value="math">数学</option><option value="major">专业课</option></select>
+      </div>
+      <div class="form-group"><label>优先级</label>
+        <select id="taskPriority"><option value="high">🔴 高</option><option value="medium" selected>🟡 中</option><option value="low">🟢 低</option></select>
+      </div>
+      <div class="form-group"><label>截止日期</label><input type="date" id="taskDue"></div>
+      <div class="form-group"><label>备注</label><textarea id="taskNote" placeholder="可选备注..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('taskModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveTask()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框: 导入任务 -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>批量导入任务</h3>
+      <button class="modal-close" onclick="closeModal('importModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="tip">每行一个，格式：<code>科目|任务名|截止日期</code></p>
+      <textarea id="importText" rows="8" placeholder="政治|复习马原第一章|2026-05-15&#10;英语|背单词Day1-Day30&#10;数学|高数极限专题"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('importModal')">取消</button>
+      <button class="btn btn-primary" onclick="importTasks()">导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框: 新建提醒 -->
+<div class="modal-overlay" id="reminderModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>新建提醒</h3>
+      <button class="modal-close" onclick="closeModal('reminderModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>提醒内容</label><input type="text" id="reminderText" placeholder="例：该背单词啦！"></div>
+      <div class="form-group"><label>提醒时间</label><input type="time" id="reminderTime" value="08:00"></div>
+      <div class="form-group"><label>重复</label>
+        <select id="reminderRepeat"><option value="daily">每天</option><option value="weekday">工作日</option><option value="once">仅一次</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('reminderModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveReminder()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast 通知 -->
+<div class="toast" id="toast"><span id="toastText"></span></div>
+
+<script src="app.js"></script>
+<script>
+// PWA Service Worker 注册
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

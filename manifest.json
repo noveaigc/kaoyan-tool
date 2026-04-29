@@ -1,0 +1,14 @@
+{
+  "name": "考研加油站",
+  "short_name": "考研加油",
+  "description": "考研学习管理工具 - 任务看板 / 番茄钟 / 数据看板",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#6c5ce7",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
