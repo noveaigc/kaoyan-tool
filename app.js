@@ -40,8 +40,8 @@ let currentSessionStart = null;
 let timerSubject = 'politics';
 let chartInstances = {};
 
-const SUBJ = { politics: '政治', english: '英语', math: '数学', major: '专业课' };
-const SUBJ_C = { politics: '#e74c3c', english: '#3498db', math: '#2ecc71', major: '#f39c12' };
+const SUBJ = { politics: '政治', english: '英语', math: '数学', major: '专业课', other: '其他' };
+const SUBJ_C = { politics: '#e74c3c', english: '#3498db', math: '#2ecc71', major: '#f39c12', other: '#9b59b6' };
 let EXAM_DATE = new Date(Store.get('examDate', '2026-12-19'));
 
 // ===== 初始化 =====
@@ -217,7 +217,7 @@ function openImportModal() { openModal('importModal'); }
 function importTasks() {
   const text = document.getElementById('importText').value.trim();
   if (!text) return;
-  const lookup = { '政治': 'politics', '英语': 'english', '数学': 'math', '专业课': 'major' };
+  const lookup = { '政治': 'politics', '英语': 'english', '数学': 'math', '专业课': 'major', '其他': 'other' };
   const tasks = getTasks();
   let count = 0;
   text.split('\n').filter(l => l.trim()).forEach(line => {

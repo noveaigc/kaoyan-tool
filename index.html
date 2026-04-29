@@ -51,6 +51,7 @@
           <button class="subject-tab" data-subject="english" onclick="filterSubject('english')"><span class="sdot" style="background:#3498db"></span>英语</button>
           <button class="subject-tab" data-subject="math" onclick="filterSubject('math')"><span class="sdot" style="background:#2ecc71"></span>数学</button>
           <button class="subject-tab" data-subject="major" onclick="filterSubject('major')"><span class="sdot" style="background:#f39c12"></span>专业课</button>
+          <button class="subject-tab" data-subject="other" onclick="filterSubject('other')"><span class="sdot" style="background:#9b59b6"></span>其他</button>
         </div>
         <div class="task-list-mobile" id="taskListMobile"></div>
         <div class="empty-state" id="taskEmpty" style="display:none">
@@ -72,6 +73,7 @@
           <button class="subj-pill" data-subj="english" onclick="pickTimerSubject('english')">🔵 英语</button>
           <button class="subj-pill" data-subj="math" onclick="pickTimerSubject('math')">🟢 数学</button>
           <button class="subj-pill" data-subj="major" onclick="pickTimerSubject('major')">🟡 专业课</button>
+          <button class="subj-pill" data-subj="other" onclick="pickTimerSubject('other')">🟣 其他</button>
         </div>
         <div class="timer-circle" id="timerCircle">
           <svg viewBox="0 0 200 200">
@@ -228,7 +230,7 @@
     <div class="modal-body">
       <div class="form-group"><label>任务名称</label><input type="text" id="taskName" placeholder="例：刷完1000题第三章"></div>
       <div class="form-group"><label>科目</label>
-        <select id="taskSubject"><option value="politics">政治</option><option value="english">英语</option><option value="math">数学</option><option value="major">专业课</option></select>
+        <select id="taskSubject"><option value="politics">政治</option><option value="english">英语</option><option value="math">数学</option><option value="major">专业课</option><option value="other">其他</option></select>
       </div>
       <div class="form-group"><label>优先级</label>
         <select id="taskPriority"><option value="high">🔴 高</option><option value="medium" selected>🟡 中</option><option value="low">🟢 低</option></select>
