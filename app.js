@@ -69,7 +69,7 @@ function switchPage(name) {
   const titles = { tasks: '📋 任务看板', timer: '⏱️ 专注计时', dashboard: '📊 数据看板', reminders: '🔔 提醒通知', more: '⚙️ 更多' };
   document.getElementById('page-title').textContent = titles[name] || '📚 考研加油站';
   if (name === 'dashboard') renderDashboard();
-  if (name === 'more') renderLogs();
+  if (name === 'more') { renderLogs(); renderJournals(); }
 }
 
 // ===== 倒计时 =====
@@ -695,4 +695,204 @@ function toast(text) {
   t.classList.add('show');
   clearTimeout(t._timer);
   t._timer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ===== 手动学习日志 =====
+let journalAttachments = []; // {name, type, dataUrl}
+let editingJournalId = null;
+let viewingJournalId = null;
+let selectedMood = '';
+
+function getJournals() { return Store.get('journals', []); }
+function saveJournals(j) { Store.set('journals', j); }
+
+function openJournalEditor(prefillId) {
+  editingJournalId = prefillId || null;
+  journalAttachments = [];
+  selectedMood = '';
+  document.getElementById('journalModalTitle').textContent = prefillId ? '编辑日志' : '写学习日志';
+  document.getElementById('journalDate').value = todayStr();
+  document.getElementById('journalTitle').value = '';
+  document.getElementById('journalSubject').value = '';
+  document.getElementById('journalContent').value = '';
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('attachmentPreview').innerHTML = '';
+
+  if (prefillId) {
+    const j = getJournals().find(x => x.id === prefillId);
+    if (j) {
+      document.getElementById('journalDate').value = j.date || todayStr();
+      document.getElementById('journalTitle').value = j.title || '';
+      document.getElementById('journalSubject').value = j.subject || '';
+      document.getElementById('journalContent').value = j.content || '';
+      if (j.mood) { selectedMood = j.mood; pickMood(j.mood); }
+      if (j.attachments) { journalAttachments = j.attachments; renderAttachmentPreview(); }
+    }
+  }
+  openModal('journalModal');
+}
+
+function pickMood(mood) {
+  selectedMood = mood;
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.toggle('active', b.dataset.mood === mood));
+}
+
+function insertFormat(before, after) {
+  const ta = document.getElementById('journalContent');
+  const start = ta.selectionStart, end = ta.selectionEnd;
+  const text = ta.value;
+  const selected = text.substring(start, end) || '文本';
+  ta.value = text.substring(0, start) + before + selected + after + text.substring(end);
+  ta.focus();
+  ta.selectionStart = start + before.length;
+  ta.selectionEnd = start + before.length + selected.length;
+}
+
+function handleJournalFiles(e) {
+  const files = Array.from(e.target.files);
+  files.forEach(file => {
+    if (file.size > 10 * 1024 * 1024) { toast(`${file.name} 超过10MB，已跳过`); return; }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      journalAttachments.push({
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        dataUrl: ev.target.result
+      });
+      renderAttachmentPreview();
+    };
+    reader.readAsDataURL(file);
+  });
+  e.target.value = ''; // reset
+}
+
+function renderAttachmentPreview() {
+  const el = document.getElementById('attachmentPreview');
+  el.innerHTML = journalAttachments.map((a, i) => {
+    if (a.type.startsWith('image/')) {
+      return `<div class="attach-item"><img src="${a.dataUrl}" alt="${esc(a.name)}"><button class="attach-remove" onclick="removeAttachment(${i})">&times;</button></div>`;
+    } else if (a.type.startsWith('video/')) {
+      return `<div class="attach-item"><span class="attach-video-icon">🎬</span><button class="attach-remove" onclick="removeAttachment(${i})">&times;</button></div>`;
+    } else {
+      return `<div class="attach-item"><span class="attach-file-icon">📄</span><button class="attach-remove" onclick="removeAttachment(${i})">&times;</button></div>`;
+    }
+  }).join('');
+}
+
+function removeAttachment(idx) {
+  journalAttachments.splice(idx, 1);
+  renderAttachmentPreview();
+}
+
+function saveJournal() {
+  const title = document.getElementById('journalTitle').value.trim();
+  const content = document.getElementById('journalContent').value.trim();
+  if (!title && !content) { toast('请输入标题或内容'); return; }
+
+  const journal = {
+    id: editingJournalId || uid(),
+    date: document.getElementById('journalDate').value || todayStr(),
+    title: title || '无标题日志',
+    subject: document.getElementById('journalSubject').value,
+    mood: selectedMood,
+    content,
+    attachments: journalAttachments,
+    updatedAt: now()
+  };
+
+  let journals = getJournals();
+  if (editingJournalId) {
+    journals = journals.map(j => j.id === editingJournalId ? { ...j, ...journal } : j);
+  } else {
+    journal.createdAt = now();
+    journals.unshift(journal);
+  }
+  saveJournals(journals);
+  closeModal('journalModal');
+  renderJournals();
+  toast(editingJournalId ? '日志已更新 ✅' : '日志已保存 ✅');
+}
+
+function renderJournals() {
+  const journals = getJournals();
+  const el = document.getElementById('journalList');
+  if (!el) return;
+  const moodMap = { great: '😄', good: '🙂', normal: '😐', tired: '😫', sad: '😢' };
+
+  el.innerHTML = journals.map(j => {
+    const subjectColor = j.subject ? (SUBJ_C[j.subject] || '#9b59b6') : '';
+    const attachCount = (j.attachments || []).length;
+    return `<div class="journal-item" onclick="viewJournal('${j.id}')" style="${j.subject ? 'border-left-color:' + subjectColor : ''}">
+      <div class="journal-item-header">
+        <span class="journal-item-date">${j.date} ${dayName(j.date)}</span>
+        ${j.mood ? `<span class="journal-item-mood">${moodMap[j.mood] || ''}</span>` : ''}
+        ${j.subject ? `<span class="journal-item-subject">${SUBJ[j.subject] || j.subject}</span>` : ''}
+      </div>
+      <div class="journal-item-title">${esc(j.title)}</div>
+      ${j.content ? `<div class="journal-item-preview">${esc(j.content)}</div>` : ''}
+      ${attachCount > 0 ? `<div class="journal-item-attachments"><span>📎 ${attachCount}个附件</span></div>` : ''}
+    </div>`;
+  }).join('') || '<p style="color:var(--text-secondary);text-align:center;padding:16px;font-size:13px">还没有手动日志，点击上方"写日志"开始记录</p>';
+}
+
+function viewJournal(id) {
+  const j = getJournals().find(x => x.id === id);
+  if (!j) return;
+  viewingJournalId = id;
+  const moodMap = { great: '😄 状态很好', good: '🙂 还不错', normal: '😐 一般般', tired: '😫 有点累', sad: '😢 不太好' };
+
+  document.getElementById('journalViewTitle').textContent = j.title || '日志详情';
+  let html = '<div class="journal-view-meta">';
+  html += `<span>📅 ${j.date} ${dayName(j.date)}</span>`;
+  if (j.subject) html += `<span>${SUBJ[j.subject] || j.subject}</span>`;
+  if (j.mood) html += `<span>${moodMap[j.mood] || j.mood}</span>`;
+  html += '</div>';
+
+  if (j.content) {
+    // 简单Markdown渲染
+    let rendered = esc(j.content)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/~~(.+?)~~/g, '<del>$1</del>')
+      .replace(/^## (.+)$/gm, '<h4>$1</h4>')
+      .replace(/^- (.+)$/gm, '<li>$1</li>')
+      .replace(/\n/g, '<br>');
+    html += `<div class="journal-view-content">${rendered}</div>`;
+  }
+
+  if (j.attachments && j.attachments.length > 0) {
+    html += '<div class="journal-view-attachments"><h4>📎 附件</h4><div class="journal-attach-grid">';
+    j.attachments.forEach(a => {
+      if (a.type.startsWith('image/')) {
+        html += `<div class="journal-attach-thumb" onclick="window.open('${a.dataUrl}')"><img src="${a.dataUrl}" alt="${esc(a.name)}"></div>`;
+      } else if (a.type.startsWith('video/')) {
+        html += `<div class="journal-attach-thumb"><video src="${a.dataUrl}" controls></video></div>`;
+      } else {
+        html += `<div class="journal-attach-file" onclick="downloadAttachment('${a.dataUrl}','${esc(a.name)}')"><span>📄</span><span>${esc(a.name.length > 10 ? a.name.slice(0, 10) + '...' : a.name)}</span></div>`;
+      }
+    });
+    html += '</div></div>';
+  }
+
+  document.getElementById('journalViewBody').innerHTML = html;
+  openModal('journalViewModal');
+}
+
+function editJournal(id) {
+  closeModal('journalViewModal');
+  setTimeout(() => openJournalEditor(id), 300);
+}
+
+function deleteJournal(id) {
+  if (!confirm('确定删除这篇日志？')) return;
+  saveJournals(getJournals().filter(j => j.id !== id));
+  closeModal('journalViewModal');
+  renderJournals();
+  toast('日志已删除');
+}
+
+function downloadAttachment(dataUrl, name) {
+  const a = document.createElement('a');
+  a.href = dataUrl; a.download = name; a.click();
 }

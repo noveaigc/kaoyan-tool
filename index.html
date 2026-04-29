@@ -182,8 +182,13 @@
 
         <div class="card">
           <h3>📝 学习日志</h3>
-          <p class="card-desc">自动记录每日学习数据，支持导出</p>
-          <button class="btn btn-ghost" onclick="exportLogs()" style="margin-bottom:12px">📤 导出日志</button>
+          <p class="card-desc">自动记录学习数据，也可手动写日志</p>
+          <div style="display:flex;gap:8px;margin-bottom:12px">
+            <button class="btn btn-primary" onclick="openJournalEditor()">✏️ 写日志</button>
+            <button class="btn btn-ghost" onclick="exportLogs()">📤 导出</button>
+          </div>
+          <div id="journalList"></div>
+          <h4 style="margin:16px 0 8px;font-size:14px;color:var(--text-secondary)">📊 自动学习记录</h4>
           <div id="logList"></div>
         </div>
 
@@ -280,6 +285,79 @@
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('reminderModal')">取消</button>
       <button class="btn btn-primary" onclick="saveReminder()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框: 写日志 -->
+<div class="modal-overlay" id="journalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="journalModalTitle">写学习日志</h3>
+      <button class="modal-close" onclick="closeModal('journalModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>日期</label><input type="date" id="journalDate"></div>
+      <div class="form-group"><label>标题</label><input type="text" id="journalTitle" placeholder="例：今日复盘 / 高数突破记录"></div>
+      <div class="form-group"><label>科目</label>
+        <select id="journalSubject">
+          <option value="">不限科目</option>
+          <option value="politics">政治</option>
+          <option value="english">英语</option>
+          <option value="math">数学</option>
+          <option value="major">专业课</option>
+          <option value="other">其他</option>
+        </select>
+      </div>
+      <div class="form-group"><label>心情</label>
+        <div class="mood-picker" id="moodPicker">
+          <button type="button" class="mood-btn" data-mood="great" onclick="pickMood('great')">😄</button>
+          <button type="button" class="mood-btn" data-mood="good" onclick="pickMood('good')">🙂</button>
+          <button type="button" class="mood-btn" data-mood="normal" onclick="pickMood('normal')">😐</button>
+          <button type="button" class="mood-btn" data-mood="tired" onclick="pickMood('tired')">😫</button>
+          <button type="button" class="mood-btn" data-mood="sad" onclick="pickMood('sad')">😢</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>日志内容</label>
+        <div class="editor-toolbar">
+          <button type="button" onclick="insertFormat('**','**')" title="加粗">𝐁</button>
+          <button type="button" onclick="insertFormat('*','*')" title="斜体">𝐼</button>
+          <button type="button" onclick="insertFormat('\n- ','')" title="列表">☰</button>
+          <button type="button" onclick="insertFormat('\n## ','')" title="标题">H</button>
+          <button type="button" onclick="insertFormat('~~','~~')" title="删除线">S̶</button>
+        </div>
+        <textarea id="journalContent" rows="8" placeholder="今天学了什么？有什么收获或困难？&#10;&#10;支持 Markdown 格式..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>附件（图片/视频/文件）</label>
+        <div class="attachment-area">
+          <input type="file" id="journalFiles" multiple accept="image/*,video/*,.pdf,.doc,.docx,.txt,.md" onchange="handleJournalFiles(event)" style="display:none">
+          <button type="button" class="btn btn-ghost" onclick="document.getElementById('journalFiles').click()">📎 添加附件</button>
+          <span class="attach-hint">支持图片、视频、PDF、文档等</span>
+        </div>
+        <div class="attachment-preview" id="attachmentPreview"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('journalModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveJournal()">保存日志</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框: 查看日志详情 -->
+<div class="modal-overlay" id="journalViewModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="journalViewTitle">日志详情</h3>
+      <button class="modal-close" onclick="closeModal('journalViewModal')">&times;</button>
+    </div>
+    <div class="modal-body" id="journalViewBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="deleteJournal(viewingJournalId)">🗑 删除</button>
+      <button class="btn btn-ghost" onclick="editJournal(viewingJournalId)">✏️ 编辑</button>
+      <button class="btn btn-primary" onclick="closeModal('journalViewModal')">关闭</button>
     </div>
   </div>
 </div>
